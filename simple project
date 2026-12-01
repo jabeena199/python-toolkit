@@ -1,0 +1,105 @@
+import socket
+import re
+from datetime import datetime
+from collections import Counter
+
+
+def port_scanner():
+    print("\n--- Port Scanner ---")
+    target = input("Enter target IP (e.g., 127.0.0.1): ").strip()
+    ports = [21, 22, 23, 25, 53, 80, 110, 135, 139, 443, 445, 3306, 3389, 8080]
+
+    print(f"\nScanning {target} at {datetime.now()}\n" + "-" * 40)
+    try:
+        for port in ports:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(0.5)
+            result = s.connect_ex((target, port))
+            if result == 0:
+                print(f"[+] Port {port}: OPEN")
+            s.close()
+        print("Scan complete.")
+    except KeyboardInterrupt:
+        print("\nScan stopped by user.")
+    except socket.error:
+        print("\nCould not connect to target.")
+
+
+def log_analyzer():
+    print("\n--- SSH Log Analyzer ---")
+    sample_logs = """
+    Failed password for invalid user admin from 192.168.1.50 port 22 ssh2
+    Failed password for root from 192.168.1.50 port 22 ssh2
+    Failed password for root from 10.0.0.12 port 22 ssh2
+    Accepted password for analyst from 192.168.1.10 port 22 ssh2
+    Failed password for root from 192.168.1.50 port 22 ssh2
+    """
+
+    failed_ips = re.findall(r"Failed password.*from (\d+\.\d+\.\d+\.\d+)", sample_logs)
+    ip_counts = Counter(failed_ips)
+
+    print("Suspicious IP Summary:")
+    for ip, count in ip_counts.items():
+        status = "ALERT: Possible Brute Force" if count >= 3 else "Monitor"
+        print(f"- {ip}: {count} failed attempts [{status}]")
+
+
+def password_checker():
+    print("\n--- Password Strength Checker ---")
+    password = input("Enter a password to test: ")
+    score = 0
+    feedback = []
+
+    if len(password) >= 12:
+        score += 1
+    else:
+        feedback.append("Use at least 12 characters.")
+
+    if re.search(r"[A-Z]", password) and re.search(r"[a-z]", password):
+        score += 1
+    else:
+        feedback.append("Mix uppercase and lowercase letters.")
+
+    if re.search(r"\d", password):
+        score += 1
+    else:
+        feedback.append("Include at least one number.")
+
+    if re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+        score += 1
+    else:
+        feedback.append("Add a special character.")
+
+    levels = {0: "Very Weak", 1: "Weak", 2: "Moderate", 3: "Strong", 4: "Very Strong"}
+    print(f"Strength: {levels[score]} ({score}/4)")
+    for tip in feedback:
+        print(f"  - {tip}")
+
+
+def main():
+    while True:
+        print("\n===============================")
+        print("   Cybersecurity Mini-Toolkit")
+        print("===============================")
+        print("1. Port Scanner")
+        print("2. SSH Log Analyzer")
+        print("3. Password Strength Checker")
+        print("4. Exit")
+
+        choice = input("\nSelect an option (1-4): ").strip()
+
+        if choice == "1":
+            port_scanner()
+        elif choice == "2":
+            log_analyzer()
+        elif choice == "3":
+            password_checker()
+        elif choice == "4":
+            print("Exiting toolkit.")
+            break
+        else:
+            print("Invalid choice. Please enter 1, 2, 3, or 4.")
+
+
+if __name__ == "__main__":
+    main()
